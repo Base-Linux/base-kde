@@ -31,7 +31,7 @@ jobs:
         run: |
           pacman-key --init
           pacman-key --populate archlinux
-          pacman -Syu --noconfirm git devtools sudo base-devel
+          pacman -Syu --noconfirm git devtools sudo base-devel help2man
 
       - name: Mevcut Depoyu Cek ve Sadece Guncellenenleri Derle
         env:
@@ -47,6 +47,8 @@ jobs:
 
           useradd -m builder
           echo "builder ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
+          mkdir -p /home/builder/tmp
+          chmod 1777 /tmp /var/tmp /home/builder/tmp
           chmod 777 /out
 
           while IFS= read -r pkg || [ -n "$pkg" ]; do
@@ -74,8 +76,8 @@ jobs:
             cd "$pkg"
 
             sed -i "s/pkgdesc=\"\(.*\)\"/pkgdesc=\"\1 [x86-64-${{ matrix.arch }}]\"/" PKGBUILD
-            chown -R builder:builder .
-            if su builder -c "makepkg -s --noconfirm --nocheck --skippgpcheck"; then
+            chown -R builder:builder . /home/builder
+            if su builder -c "TMPDIR=/home/builder/tmp makepkg -s --noconfirm --nocheck --skippgpcheck"; then
               find . -maxdepth 1 -name "*.pkg.tar.zst" -size -98M -exec cp {} /out/ \;
             else
               echo "UYARI: $pkg derlenemedi, geciliyor..."
